@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Exam Flashcards">
+  <rect width="512" height="512" rx="112" fill="#0b0718"/>
+  <rect x="62" y="62" width="388" height="388" rx="86" fill="#8b5cf6"/>
+  <path fill="#f8f5ff" d="M176 145c-22 0-40 18-40 40v142c0 22 18 40 40 40h160c22 0 40-18 40-40V185c0-22-18-40-40-40H176Zm0 34h160c3 0 6 3 6 6v142c0 3-3 6-6 6H176c-3 0-6-3-6-6V185c0-3 3-6 6-6Z"/>
+  <path fill="#f8f5ff" d="M204 221h104a17 17 0 1 0 0-34H204a17 17 0 1 0 0 34Zm0 73h74a17 17 0 1 0 0-34h-74a17 17 0 1 0 0 34Z"/>
+  <circle cx="334" cy="283" r="22" fill="#f8f5ff"/>
+</svg>

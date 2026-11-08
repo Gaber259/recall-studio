@@ -1,0 +1,36 @@
+{
+  "name": "fsrs-exam-flashcards",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --configLoader runner",
+    "dev:cloud": "vite --mode cloud --host 127.0.0.1 --configLoader runner",
+    "build": "vite build --configLoader runner",
+    "preview": "vite preview --host 127.0.0.1",
+    "test:scheduler": "node src/utils/tests.js",
+    "test:typing": "node --test scripts/typing-practice.test.mjs",
+    "test:accounts": "node --experimental-test-module-mocks --test scripts/accounts-server.test.mjs",
+    "test:cloud": "node --test scripts/cloud-proxy.test.mjs",
+    "check:deployment": "node scripts/check-deployment.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.4",
+    "@netlify/identity": "^2.0.0",
+    "@orama/stemmers": "3.1.18",
+    "@vitejs/plugin-react": "^4.3.4",
+    "diff": "9.0.0",
+    "framer-motion": "^11.15.0",
+    "lucide-react": "^0.469.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "vite": "^6.0.7",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@netlify/functions": "^5.0.0"
+  }
+}

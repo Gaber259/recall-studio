@@ -1,0 +1,17 @@
+node_modules
+dist
+.DS_Store
+.env
+.env.*
+!.env.example
+.netlify/*
+!.netlify/features/
+.netlify/features/*
+!.netlify/features/netlify-identity
+/.idea/
+/artifacts/
+/assets/
+/icons/
+/interface-before-phone.png
+/interface-phone.png
+*.log

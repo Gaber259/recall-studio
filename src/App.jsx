@@ -12,9 +12,8 @@ import ImportWordsModal from "./components/ImportWordsModal.jsx";
 import ProgressBar from "./components/ProgressBar.jsx";
 import ReviewButtons from "./components/ReviewButtons.jsx";
 import SettingsPanel from "./components/SettingsPanel.jsx";
-import SideActions from "./components/SideActions.jsx";
 import StatsPanel from "./components/StatsPanel.jsx";
-import flashcards from "./data/initialDeck.js";
+import WelcomeTour from "./components/WelcomeTour.jsx";
 import { createBundledCards, mergeBundledCards } from "./data/bundledDecks.js";
 import { removeCardsByIds, resetProgressForCards } from "./utils/contentManager.js";
 import useCloudAccount from "./utils/useCloudAccount.js";
@@ -22,11 +21,8 @@ import { applyVocabularyImport, ensureTypedWordCards } from "./utils/excelImport
 import {
   DEFAULT_DESIRED_RETENTION,
   RATING,
-  STATE,
   applyReview,
-  calculateRetrievability,
   getCardDisplayState,
-  initializeDeck,
   isMastered,
   formatInterval,
   MS_PER_DAY,
@@ -75,8 +71,7 @@ function queueSettings(state, settings = state.settings) {
 }
 
 function createBaseCards(now) {
-  const starterCards = initializeDeck(flashcards, now).map((card) => ({ ...card, imported: false, preloaded: false, favorite: false }));
-  return [...starterCards, ...createBundledCards(now)];
+  return createBundledCards(now);
 }
 
 function createInitialState(now = new Date()) {
@@ -161,44 +156,16 @@ function sameLocalDay(a, b) {
   );
 }
 
-function average(values) {
-  const valid = values.filter((value) => typeof value === "number" && !Number.isNaN(value));
-  if (!valid.length) return null;
-  return valid.reduce((sum, value) => sum + value, 0) / valid.length;
-}
-
 function computeStats(state, now) {
   const scopedCards = getScopedCards(state.cards, state.selectedCategory, state.settings);
   const scopedIds = new Set(scopedCards.map((card) => card.id));
-  const scopedLogs = state.reviewLogs.filter((log) => scopedIds.has(log.cardId));
-  const correct = scopedCards.reduce((sum, card) => sum + (card.totalCorrect || 0), 0);
-  const wrong = scopedCards.reduce((sum, card) => sum + (card.totalWrong || 0), 0);
-  const totalAttempts = correct + wrong;
   const mastery = getStudyUnitProgress(state.cards, state.selectedCategory);
-  const masteredCards = mastery.mastered;
-  const reviewsToday = scopedLogs.filter((log) => sameLocalDay(log.reviewedAt, now)).length;
-  const retrievabilities = scopedCards.map((card) => calculateRetrievability(card, now));
-
   return {
-    totalReviews: scopedLogs.length,
-    totalCorrect: correct,
-    totalWrong: wrong,
-    accuracy: totalAttempts ? Math.round((correct / totalAttempts) * 100) : 100,
-    masteredCards,
+    masteredCards: mastery.mastered,
+    totalCards: mastery.total,
     masteryPercentage: mastery.percent,
     dueCards: countDueCards(state.cards, state.selectedCategory, now, state.settings),
-    newCards: scopedCards.filter((card) => card.state === STATE.NEW).length,
-    learningCards: scopedCards.filter((card) => card.state === STATE.LEARNING).length,
-    reviewCards: scopedCards.filter((card) => card.state === STATE.REVIEW).length,
-    relearningCards: scopedCards.filter((card) => card.state === STATE.RELEARNING).length,
-    averageDifficulty: average(scopedCards.map((card) => card.difficulty)),
-    averageStability: average(scopedCards.map((card) => card.stability)),
-    averageRetrievability: average(retrievabilities),
-    lapses: scopedCards.reduce((sum, card) => sum + (card.lapseCount || 0), 0),
-    reviewsToday,
-    currentStreak: state.session.currentStreak,
-    sessionMastered: Array.isArray(state.session.masteredCardIds) ? state.session.masteredCardIds.length : 0,
-    sessionGoal: state.settings.sessionMasteryGoal ?? 20,
+    reviewsToday: state.reviewLogs.filter((log) => scopedIds.has(log.cardId) && sameLocalDay(log.reviewedAt, now)).length,
   };
 }
 
@@ -291,6 +258,7 @@ function SettingsModal({
   onCategoryChange,
   onContentOpen,
   onFavoritesOpen,
+  onTutorial,
 }) {
   return (
     <AnimatePresence>
@@ -324,6 +292,7 @@ function SettingsModal({
             />
             <SettingsPanel settings={settings} onChange={onChange} defaultExpanded title="Study settings" />
             <div className="settings-modal-actions">
+              <button type="button" onClick={onTutorial}>Replay tutorial</button>
               <button type="button" onClick={onContentOpen}>
                 <BookOpen size={17} aria-hidden="true" />
                 <span>Content</span>
@@ -452,6 +421,9 @@ function AuthModal({ open, mode, busy, error, notice, initialEmail, account, onC
 }
 
 export default function App() {
+  const [tourOpen, setTourOpen] = useState(() => {
+    try { return !localStorage.getItem("recall-studio-tour-v1"); } catch { return true; }
+  });
   const [appState, setAppState] = useState(hydrateState);
   const [isFlipped, setIsFlipped] = useState(false);
   const [exampleExpanded, setExampleExpanded] = useState(false);
@@ -966,7 +938,7 @@ export default function App() {
 
   useEffect(() => {
     function onKeyDown(event) {
-      if (cloud.blocked || event.defaultPrevented || event.repeat || viewMode !== "study" || authOpen || importOpen || contentOpen || resetOpen || settingsOpen || shouldIgnoreKeyboard(event)) return;
+      if (tourOpen || cloud.blocked || event.defaultPrevented || event.repeat || viewMode !== "study" || authOpen || importOpen || contentOpen || resetOpen || settingsOpen || shouldIgnoreKeyboard(event)) return;
       const key = event.key.toLowerCase();
 
       if (event.code === "Space" || key === " ") {
@@ -987,7 +959,7 @@ export default function App() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [authOpen, cloud.blocked, contentOpen, handleFlip, handleGrade, handleSkip, handleUndo, importOpen, resetOpen, settingsOpen, viewMode]);
+  }, [tourOpen, authOpen, cloud.blocked, contentOpen, handleFlip, handleGrade, handleSkip, handleUndo, importOpen, resetOpen, settingsOpen, viewMode]);
 
   return (
     <main className={"app-shell view-" + viewMode + (cloud.blocked ? " account-loading" : "")}>
@@ -1054,23 +1026,15 @@ export default function App() {
       </header>
 
       <section className="app-grid">
-        <aside className="left-rail">
-          <CategoryFilter
-            scopeTree={scopeTree}
-            selectedCategory={appState.selectedCategory}
-            onChange={handleCategoryChange}
-          />
-          <button type="button" className="favorites-under-categories" onClick={() => setViewMode("favorites")}>
-            <Star size={17} aria-hidden="true" />
-            <span>Favorites</span>
-            <strong>{favoriteCount}</strong>
-          </button>
-          <SettingsPanel settings={appState.settings} onChange={handleSettingsChange} />
-          <SideActions
-            onImportOpen={handleOpenImport}
-            onContentOpen={handleOpenContent}
-          />
-        </aside>
+        {viewMode !== "favorites" && (
+          <aside className="left-rail">
+            <CategoryFilter
+              scopeTree={scopeTree}
+              selectedCategory={appState.selectedCategory}
+              onChange={handleCategoryChange}
+            />
+          </aside>
+        )}
 
         {viewMode === "favorites" ? (
           <FavoritesPage cards={appState.cards} onBackToStudy={() => setViewMode("study")} />
@@ -1129,7 +1093,7 @@ export default function App() {
           </section>
         )}
 
-        <StatsPanel stats={stats} currentCard={currentCard} lastAnswered={appState.lastAnswered} />
+        {viewMode !== "favorites" && <StatsPanel stats={stats} />}
       </section>
 
       <ImportWordsModal key={cloudUser?.id || "guest"} open={importOpen && !cloud.blocked} cards={appState.cards} onClose={() => setImportOpen(false)} onImport={handleImport} />
@@ -1153,7 +1117,12 @@ export default function App() {
         onCategoryChange={handleCategoryChange}
         onContentOpen={handleOpenContent}
         onFavoritesOpen={handleOpenFavorites}
+        onTutorial={() => { setSettingsOpen(false); setTourOpen(true); }}
       />
+      <WelcomeTour open={tourOpen && !cloud.blocked && !authOpen} onClose={() => {
+        try { localStorage.setItem("recall-studio-tour-v1", "done"); } catch { /* Storage may be unavailable. */ }
+        setTourOpen(false);
+      }} />
       <AuthModal
         open={authOpen}
         mode={cloud.auth.mode}

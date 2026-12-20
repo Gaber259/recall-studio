@@ -3543,6 +3543,7 @@ html[data-theme="dark"] a:focus-visible { outline-color: #c4b5fd; }
 html[data-theme="dark"] .card-direction-button { background: #21183d; color: #ddd6fe; }
 .flashcard .typing-card-face { position: relative; height: 100%; display: flex; flex-direction: column; }
 .flashcard .sentence-prompt { line-height: 1.45; overflow-wrap: anywhere; }
+.word-rank { margin-left: auto; white-space: nowrap; font-size: 0.85em; font-weight: 700; text-transform: none; }
 .vocabulary-target {
   background: transparent;
   color: #13723d;
@@ -3601,3 +3602,47 @@ html[data-theme="dark"] .account-sync-status { color: #c9c0df; }
 .account-loading .progress-panel, .account-loading .library-modal, .account-loading .import-modal,
 .account-loading .reset-modal:not(.auth-modal) { visibility: hidden; pointer-events: none; }
 .account-loading .controls, .account-loading .study-mode-panel { pointer-events: none; opacity: 0.6; }
+
+.favorites-page { grid-column: 1 / -1; }
+.simple-stats { display: block; align-self: start; padding: 18px; border-left: 1px solid #d5ded9; }
+@media (min-width: 861px) {
+  .app-grid .left-rail { display: grid; }
+  .app-grid .study-stage { grid-column: 2; grid-row: 1; }
+}
+@media (min-width: 861px) and (max-width: 1180px) {
+  .app-grid .simple-stats { grid-column: 1; grid-row: 2; border-left: 0; }
+  .app-grid .study-stage { grid-row: 1 / span 2; }
+  .app-grid { grid-template-rows: auto 1fr; }
+}
+.mastery-visual { display: flex; align-items: center; gap: 14px; margin: 22px 0; }
+.mastery-visual > div:last-child { display: grid; gap: 4px; }
+.mastery-visual span, .overview-totals span { font-size: 0.8rem; color: #64716e; }
+.mastery-ring { width: 90px; height: 90px; flex: 0 0 90px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(#0f766e var(--mastery), #dce7e3 0); position: relative; }
+.mastery-ring::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: #f5f7f2; }
+.mastery-ring strong { position: relative; font-size: 1.2rem; }
+.overview-totals { display: grid; gap: 14px; }
+.overview-totals > div { display: grid; grid-template-columns: 20px 1fr; gap: 2px 8px; align-items: center; }
+.overview-totals span { grid-column: 2; }
+.tour-backdrop { position: fixed; inset: 0; z-index: 2000; background: #10191d99; }
+.tour-highlight { position: fixed; border: 3px solid #86efac; border-radius: 7px; pointer-events: none; }
+.welcome-tour { position: fixed; left: 50%; transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; background: #fff; color: #202831; border-radius: 8px; padding: 24px; box-shadow: 0 14px 60px #0005; }
+.tour-top { top: 16px; } .tour-bottom { bottom: 16px; }
+.tour-step { font-size: 0.75rem; color: #0f766e; font-weight: 700; }
+.welcome-tour h2 { font-size: 1.2rem; margin: 10px 24px 12px 0; }
+.welcome-tour p { line-height: 1.6; font-size: 0.95rem; }
+.tour-close { position: absolute; top: 12px; right: 12px; padding: 6px; background: transparent; color: inherit; cursor: pointer; }
+.tour-actions { display: flex; align-items: center; gap: 8px; margin-top: 20px; }
+.tour-actions button { min-height: 40px; padding: 8px 12px; border-radius: 6px; display: inline-flex; gap: 8px; align-items: center; cursor: pointer; background: #edf4f1; color: #16463d; }
+.tour-actions button:first-child { margin-right: auto; }
+.tour-actions .tour-next { color: white; background: #0f766e; }
+.tour-actions button:disabled { opacity: 0.4; }
+html[data-theme="dark"] .simple-stats { border-color: #3a2c5e; }
+html[data-theme="dark"] .mastery-ring { background: conic-gradient(#a78bfa var(--mastery), #332653 0); }
+html[data-theme="dark"] .mastery-ring::before { background: #130d28; }
+html[data-theme="dark"] .mastery-visual span, html[data-theme="dark"] .overview-totals span { color: #c9c0df; }
+html[data-theme="dark"] .welcome-tour { background: #21183d; color: #f4f0ff; }
+html[data-theme="dark"] .tour-step { color: #c4b5fd; }
+@media (max-width: 860px) {
+  .app-grid { grid-template-columns: minmax(0, 1fr); }
+  .simple-stats { display: none; }
+}

@@ -1,5 +1,6 @@
 import flashcards from "../data/initialDeck.js";
-import { createBundledCards, mergeBundledCards } from "../data/bundledDecks.js";
+import { createBundledCards } from "../../scripts/historical-bundle.mjs";
+import { mergeBundledCards } from "../data/bundledDecks.js";
 import practiceRows, { PRACTICE_DECK_NAME } from "../data/germanPracticeRows.js";
 import {
   getCardPreview,

@@ -1,5 +1,6 @@
 import { RATING, calculateRetrievability, isDue, isMastered, STATE } from "./fsrsScheduler.js";
 import { isRecallReady } from "./recallProgress.js";
+import { compareCategoryNames } from "./wordRank.js";
 
 const ALL_CATEGORIES = "All Categories";
 const FAVORITES_CATEGORY = "Favorites";
@@ -25,7 +26,7 @@ export function getCategoryNames(cards) {
   categories.add(FAVORITES_CATEGORY);
   return [
     ALL_CATEGORIES,
-    ...Array.from(categories).sort((a, b) => a.localeCompare(b)),
+    ...Array.from(categories).sort(compareCategoryNames),
   ];
 }
 
@@ -283,7 +284,7 @@ export function getScopeValues(cards) {
       .filter((card) => getCardDeckName(card) === deckName)
       .map((card) => card.category)
       .filter(Boolean)))
-      .sort((a, b) => a.localeCompare(b))
+      .sort(compareCategoryNames)
       .forEach((category) => values.push(makeCategoryScope(deckName, category)));
   });
 
@@ -323,7 +324,7 @@ export function getDeckScopeTree(cards) {
       const deckValue = makeDeckScope(deckName);
       const deckCards = scopeCards.filter((card) => getCardDeckName(card) === deckName);
       const categories = Array.from(new Set(deckCards.map((card) => card.category).filter(Boolean)))
-        .sort((a, b) => a.localeCompare(b))
+        .sort(compareCategoryNames)
         .map((category) => {
           const value = makeCategoryScope(deckName, category);
           return {

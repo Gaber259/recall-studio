@@ -1,5 +1,6 @@
 import { CalendarClock, FileText, Trash2 } from "lucide-react";
 import { getCardPreview } from "../utils/contentManager.js";
+import { formatWordRank } from "../utils/wordRank.js";
 
 function value(value, fallback = "--") {
   if (value == null || value === "") return fallback;
@@ -43,6 +44,7 @@ export default function CardPreviewPanel({ card, onDeleteCard }) {
         </div>
       </div>
       <dl className="preview-detail-list">
+        {formatWordRank(preview.frequencyRank) && <div><dt>Word rank</dt><dd>{formatWordRank(preview.frequencyRank)}</dd></div>}
         <div><dt>German word</dt><dd>{value(preview.germanWord)}</dd></div>
         <div><dt>Article</dt><dd>{value(preview.article)}</dd></div>
         <div><dt>Plural</dt><dd>{value(preview.plural)}</dd></div>

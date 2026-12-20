@@ -1,4 +1,5 @@
 import { createSchedulingFields } from "./fsrsScheduler.js";
+import { compareCategoryNames, formatWordRank } from "./wordRank.js";
 
 function text(value) {
   return value == null ? "" : String(value);
@@ -32,6 +33,8 @@ export function cardMatchesSearch(card, query) {
     card.source,
     card.question,
     card.answer,
+    card.frequencyRank,
+    formatWordRank(card.frequencyRank),
   ].map(normalize).join(" ");
   return haystack.includes(needle);
 }
@@ -46,7 +49,7 @@ export function groupCardsByCategory(cards, query = "") {
   });
 
   return Array.from(groups.values())
-    .sort((a, b) => a.deckName.localeCompare(b.deckName) || a.category.localeCompare(b.category))
+    .sort((a, b) => a.deckName.localeCompare(b.deckName) || compareCategoryNames(a.category, b.category))
     .map((group) => ({
       ...group,
       cards: group.cards.sort((a, b) => getCardTitle(a).localeCompare(getCardTitle(b))),
@@ -72,6 +75,7 @@ export function getCardPreview(card) {
     plural: card.plural || "",
     meaning: getMeaningPreview(card),
     example: card.exampleGerman || card.question,
+    frequencyRank: card.frequencyRank,
     state: card.state,
     difficulty: card.difficulty,
     stability: card.stability,

@@ -5,6 +5,7 @@ import { formatInterval } from "../utils/fsrsScheduler.js";
 import { getTypingContent } from "../utils/typingPractice.js";
 import useCardFit from "../utils/useCardFit.js";
 import { getRecallProgress, REVERSE_RECALL_TARGET, TYPED_RECALL_TARGET } from "../utils/recallProgress.js";
+import { formatWordRank } from "../utils/wordRank.js";
 
 const QUICK_FLIP_MAX_MS = 260;
 const QUICK_FLIP_MAX_MOVE_PX = 8;
@@ -13,6 +14,11 @@ const NON_FLIP_TARGET_SELECTOR = "button, details, summary, input, textarea, sel
 function valueOrDash(value, suffix = "") {
   if (value == null) return "--";
   return String(value) + suffix;
+}
+
+function WordRank({ card }) {
+  const label = formatWordRank(card.frequencyRank);
+  return label ? <span className="word-rank" title="User-provided word rank">{label}</span> : null;
 }
 
 function hasSelectedText() {
@@ -185,6 +191,7 @@ function TypingCard({ card, typedAnswer, onTypedAnswerChange, typedResult, onChe
         <div className="card-prompt-label">
           <Keyboard size={17} aria-hidden="true" />
           {content.promptLabel}
+          <WordRank card={card} />
         </div>
         <div className="vocabulary-card-content">
           <h2 className="sentence-prompt" lang={content.promptLanguage}>
@@ -365,6 +372,7 @@ export default function Flashcard({
           <div className="card-prompt-label">
             <BrainCircuit size={17} aria-hidden="true" />
             {isReverse ? card.wordType === "Sentence" ? "English" : "Meaning" : "German"}
+            <WordRank card={card} />
           </div>
           {isVocabulary ? (isReverse
             ? <VocabularyBack card={card} exampleExpanded={exampleExpanded} onToggleExample={onToggleExample} />
@@ -391,6 +399,7 @@ export default function Flashcard({
           <div className="card-prompt-label">
             <CheckCircle2 size={17} aria-hidden="true" />
             {isReverse ? "German" : card.wordType === "Sentence" ? "English" : "Meaning"}
+            <WordRank card={card} />
           </div>
           {isVocabulary ? (isReverse
             ? <VocabularyFront card={card} exampleExpanded={exampleExpanded} onToggleExample={onToggleExample} />

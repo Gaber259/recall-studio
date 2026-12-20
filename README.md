@@ -1,5 +1,21 @@
 # Recall Studio
 
+## Simplified Study Experience
+
+The only active bundled deck is Goethe A2 Vocabulary. The starter, German Practice, and
+Language Reactor bundled cards are retired on load, including existing account
+snapshots; matching Goethe progress and personal imports are preserved.
+Decks, favorites, imports, and content management remain available from the top
+controls and Settings. Statistics show a mastery ring, today's reviews, and due
+reviews on larger screens. Deck scope is on the left and available in Settings.
+
+A seven-step guided tour appears once per browser/device profile. Completing,
+skipping, or dismissing it stores a device-local flag, independent of accounts.
+Settings includes Replay tutorial. Clearing browser storage resets this flag.
+`node scripts/check-simplified.mjs` verifies the tour, replay, and responsive UI.
+`npm test` runs the scheduler and all Node suites. Historical deck and rank
+fixtures are tested separately and never bundled into the web app.
+
 React flashcards with oral and typed practice, Excel imports, spaced repetition,
 favorites, dark mode, and account-based cloud progress.
 
@@ -78,7 +94,7 @@ word and sentence cards, including typed cards. It changes the current prompt
 without grading the card. On typed cards it swaps the prompt and answer languages,
 clears any draft/correction, and focuses the new answer field. The choice is saved
 per card with guest or account progress; older cards default to German answers.
-PWA cache version 12 delivers the latest
+PWA cache version 14 delivers the latest
 interface updates without deleting locally saved progress.
 
 Example sentences start collapsed. A quick tap on an oral card reveals its example;
@@ -99,3 +115,33 @@ does not migrate or copy any production user data.
 
 See [account details](docs/accounts.md) and [learning model](docs/learning-model.md).
 See [sentence practice and correction research](docs/sentence-practice.md).
+
+## Archived Language Reactor Deck
+
+The historical test fixture **Language Reactor - 14 Nov 2026** contains:
+167 words with subtitle examples and 35 standalone phrases, grouped by video
+title or source. Word definitions become the English meanings; the export's
+`Subtitle` and `Translation` columns supply the German/English sentence pair.
+No missing articles or translations are invented. Phrase rows do not generate
+duplicate example cards. Source details remain in the card's info menu.
+
+New bundled cards merge into existing guest and account progress when the app
+loads, preserving reviews, favorites, imports, and deleted-card IDs. Refresh or
+reopen the installed app online to receive the release; no Excel import on the
+phone is required.
+
+`npm run test:bundled` checks the mapping, card links, stable IDs, and merging.
+The deterministic data import can be verified against the original file with
+`node scripts/import-language-reactor.mjs <export.xlsx> --check`.
+
+The two user-provided rank lists identify 98 existing words across eight bands
+from **Rank 101-200** through **Rank 2,001-2,500**. Those words and their linked
+practice cards use rank-based categories; the exact rank is visible on the card
+and in its library preview. Bands are sorted numerically. Unranked entries keep
+their source categories. Ranks are matched using the saved item's lemma (with
+reflexive forms supported), not guessed from a translation or substring.
+Rank metadata is applied after stable card IDs are generated, so no duplicate
+cards or review resets are needed. Original examples and translations are kept.
+`npm run test:ranks` checks every rank, range ordering, lemma matching, and
+progress preservation; `scripts/check-word-ranks.mjs` exercises the UI and an
+isolated signed-in account on desktop and phone viewports.

@@ -1,5 +1,4 @@
 import preloadedVocabularyRows from "./preloadedVocabularyRows.js";
-import practiceRows, { PRACTICE_DECK_NAME } from "./germanPracticeRows.js";
 import { buildImportPreview, getDuplicateKey, ensureTypedWordCards } from "../utils/excelImporter.js";
 
 function stableHash(value) {
@@ -22,16 +21,13 @@ function createIdFactory(prefix) {
 }
 
 export function createBundledCards(now = new Date()) {
-  const bundles = [
-    { rows: preloadedVocabularyRows, prefix: "preloaded-goethe-a2" },
-    {
-      rows: practiceRows.map((row) => ({ ...row, deckName: PRACTICE_DECK_NAME, source: "German practice sheet (A2-B1)" })),
-      prefix: "preloaded-german-practice",
-    },
-  ];
-  return bundles.flatMap(({ rows, prefix }) => buildImportPreview(rows, [], {
+  return buildBundle(preloadedVocabularyRows, "preloaded-goethe-a2", now);
+}
+
+export function buildBundle(rows, prefix, now) {
+  return buildImportPreview(rows, [], {
     now, idFactory: createIdFactory(prefix),
-  }).validCards.map(({ duplicateKey, ...card }) => ({ ...card, preloaded: true })));
+  }).validCards.map(({ duplicateKey, ...card }) => ({ ...card, preloaded: true }));
 }
 
 export function mergeBundledCards(baseCards, savedCards, deletedCardIds = [], now = new Date()) {
@@ -49,7 +45,7 @@ export function mergeBundledCards(baseCards, savedCards, deletedCardIds = [], no
     // Keep progress and user edits while refreshing bundled content and links.
     return { ...saved, ...fresh, ...Object.fromEntries(Object.entries(saved).filter(([key]) => !CONTENT_FIELDS.has(key))), id: fresh.id };
   });
-  const imported = savedCards.filter((card) => card.imported && !baseIds.has(card.id) && !usedSavedIds.has(card.id) && !deleted.has(card.id));
+  const imported = savedCards.filter((card) => card.imported && !/^(preloaded-german-practice-|preloaded-goethe-a2-|preloaded-lln-|card-\d+$)/.test(card.id || "") && !baseIds.has(card.id) && !usedSavedIds.has(card.id) && !deleted.has(card.id));
   return ensureTypedWordCards([...merged, ...imported], now).filter((card) => !deleted.has(card.id));
 }
 
@@ -57,4 +53,5 @@ const CONTENT_FIELDS = new Set([
   "id", "imported", "preloaded", "category", "question", "answer", "germanWord", "article", "plural",
   "englishMeaning", "wordType", "exampleGerman", "exampleEnglish", "pastForm", "perfectForm", "notes", "source",
   "cardType", "typingKind", "typingPromptLabel", "sourceCardId", "typedCardId", "promptSentence", "expectedAnswer",
+  "frequencyRank",
 ]);

@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpen, BrainCircuit, CheckCircle2, Moon, Plus, Settings, Star, Sun, X } from "lucide-react";
+import { BookOpen, BrainCircuit, ChartColumn, CheckCircle2, Moon, Plus, Settings, Star, Sun, X } from "lucide-react";
+import LearningStats from "./components/LearningStats.jsx";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import CategoryFilter from "./components/CategoryFilter.jsx";
 import ContentModal from "./components/ContentModal.jsx";
@@ -202,7 +203,14 @@ function cardsRepairChanged(previousCards, repairedCards) {
   });
 }
 
-function EmptyQueue({ masteredCount, sessionGoal, sessionComplete, onNextDeck, pendingReview, now }) {
+function EmptyQueue({ masteredCount, sessionGoal, sessionComplete, onNextDeck, pendingReview, now, oralOnly, onTyped }) {
+  if (oralOnly && !sessionComplete) return (
+    <section className="empty-queue">
+      <h2>This category uses typing</h2>
+      <p>Oral mode only shows flip cards.</p>
+      <button type="button" onClick={onTyped}>Switch to Typed</button>
+    </section>
+  );
   return (
     <motion.section
       className="empty-queue"
@@ -432,6 +440,7 @@ export default function App() {
   const [importOpen, setImportOpen] = useState(false);
   const [contentOpen, setContentOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [viewMode, setViewMode] = useState("study");
   const [typedAnswer, setTypedAnswer] = useState("");
   const [typedResult, setTypedResult] = useState(null);
@@ -938,7 +947,7 @@ export default function App() {
 
   useEffect(() => {
     function onKeyDown(event) {
-      if (tourOpen || cloud.blocked || event.defaultPrevented || event.repeat || viewMode !== "study" || authOpen || importOpen || contentOpen || resetOpen || settingsOpen || shouldIgnoreKeyboard(event)) return;
+      if (statsOpen || tourOpen || cloud.blocked || event.defaultPrevented || event.repeat || viewMode !== "study" || authOpen || importOpen || contentOpen || resetOpen || settingsOpen || shouldIgnoreKeyboard(event)) return;
       const key = event.key.toLowerCase();
 
       if (event.code === "Space" || key === " ") {
@@ -959,7 +968,7 @@ export default function App() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [tourOpen, authOpen, cloud.blocked, contentOpen, handleFlip, handleGrade, handleSkip, handleUndo, importOpen, resetOpen, settingsOpen, viewMode]);
+  }, [statsOpen, tourOpen, authOpen, cloud.blocked, contentOpen, handleFlip, handleGrade, handleSkip, handleUndo, importOpen, resetOpen, settingsOpen, viewMode]);
 
   return (
     <main className={"app-shell view-" + viewMode + (cloud.blocked ? " account-loading" : "")}>
@@ -1003,6 +1012,10 @@ export default function App() {
             aria-label="Add new content"
           >
             <Plus size={18} aria-hidden="true" />
+          </button>
+          <button type="button" className="header-icon-button" aria-label="Learning statistics"
+            title="Learning statistics" onClick={() => setStatsOpen(true)}>
+            <ChartColumn size={18} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -1077,6 +1090,10 @@ export default function App() {
                   sessionGoal={sessionGoal}
                   sessionComplete={sessionComplete}
                   onNextDeck={handleNextDeck}
+                  oralOnly={appState.settings.studyMode === STUDY_MODE.ORAL &&
+                    !getScopedCards(appState.cards, appState.selectedCategory, appState.settings).length &&
+                    getScopedCards(appState.cards, appState.selectedCategory, { studyMode: STUDY_MODE.TYPED }).length > 0}
+                  onTyped={() => handleStudyModeChange(STUDY_MODE.TYPED)}
                   pendingReview={pendingReview}
                   now={now}
                 />
@@ -1105,6 +1122,8 @@ export default function App() {
         onDeleteCards={handleDeleteContentCards}
         onRenameDeck={handleRenameDeck}
       />
+      {statsOpen && !cloud.blocked && !authOpen && <LearningStats cards={appState.cards}
+        logs={appState.reviewLogs} onClose={() => setStatsOpen(false)} />}
       <SettingsModal
         key={cloudUser?.id || "guest"}
         open={settingsOpen && !cloud.blocked}

@@ -76,13 +76,13 @@ export function cardMatchesCategory(card, selectedCategory) {
   return card.category === selectedCategory;
 }
 
-export function cardMatchesStudyMode(card, studyMode = STUDY_MODE.NORMAL) {
+export function cardMatchesStudyMode(card, studyMode = STUDY_MODE.NORMAL, directSentence = false) {
   const isTyping = card.cardType === "typing";
   const isLockedWordTyping = isTyping && card.typingKind === "word" && !card.typedUnlocked;
   const isLockedSentenceTyping = isTyping && card.typingKind === "sentence" && !card.typedUnlocked;
 
   if (studyMode === STUDY_MODE.ORAL) return !isTyping;
-  if (isLockedSentenceTyping) return false;
+  if (isLockedSentenceTyping && !directSentence) return false;
   if (studyMode === STUDY_MODE.TYPED) return isTyping;
   if (isLockedWordTyping) return false;
   if (!isTyping && card.imported && card.typedCardId && card.typedUnlocked) return false;
@@ -98,12 +98,15 @@ export function getScopedCards(cards, selectedCategory = ALL_CATEGORIES, setting
   const realStudyCards = preferImportedCards(categoryCards)
     ? categoryCards.filter((card) => card.imported)
     : categoryCards;
-  return realStudyCards.filter((card) => cardMatchesStudyMode(card, settings.studyMode || STUDY_MODE.NORMAL));
+  // Explicit sentence practice bypasses the mixed-deck gate without changing saved unlocks.
+  const directSentence = parseDeckScope(selectedCategory).type.endsWith("category")
+    && realStudyCards.every(card => card.typingKind === "sentence");
+  return realStudyCards.filter((card) => cardMatchesStudyMode(card, settings.studyMode || STUDY_MODE.NORMAL, directSentence));
 }
 
 export function getMasteryPercentage(cards, selectedCategory = ALL_CATEGORIES, settings = {}) {
   const scopedCards = getScopedCards(cards, selectedCategory, settings);
-  if (!scopedCards.length) return 100;
+  if (!scopedCards.length) return 0;
   const masteredCount = scopedCards.filter(isMastered).length;
   return Math.round((masteredCount / scopedCards.length) * 100);
 }
@@ -191,7 +194,10 @@ export function reconcileQueue(queue, cards, selectedCategory = ALL_CATEGORIES, 
 }
 
 export function insertReviewedCard(queue, card, rating, cards, selectedCategory = ALL_CATEGORIES, now = new Date(), settings = {}) {
-  if (!card || !cardMatchesCategory(card, selectedCategory) || !cardMatchesStudyMode(card, settings.studyMode || STUDY_MODE.NORMAL)) {
+  const eligible = card && (card.typingKind === "sentence" && !card.typedUnlocked
+    ? getScopedCards(cards, selectedCategory, settings).some(item => item.id === card.id)
+    : cardMatchesCategory(card, selectedCategory) && cardMatchesStudyMode(card, settings.studyMode));
+  if (!eligible) {
     return queue || [];
   }
 
@@ -268,7 +274,7 @@ export function getStudyUnitProgress(cards, selectedCategory = ALL_CATEGORIES) {
   return {
     total,
     mastered,
-    percent: total ? Math.round((mastered / total) * 100) : 100,
+    percent: total ? Math.round((mastered / total) * 100) : 0,
   };
 }
 

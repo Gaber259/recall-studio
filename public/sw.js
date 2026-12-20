@@ -1,4 +1,4 @@
-const CACHE_NAME = "exam-flashcards-v17";
+const CACHE_NAME = "exam-flashcards-v18";
 const APP_SHELL = [
   "/",
   "/index.html",

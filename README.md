@@ -1,26 +1,46 @@
 # Recall Studio
 
-## Simplified Study Experience
+[Try the live app](https://gorgeous-gumption-60de86.netlify.app/) · [Source code](https://github.com/Gaber259/recall-studio) · [Design process](docs/design-process.md)
 
-The only active bundled deck is Goethe A2 Vocabulary. The starter, German Practice, and
-Language Reactor bundled cards are retired on load, including existing account
-snapshots; matching Goethe progress and personal imports are preserved.
-Decks, favorites, imports, and content management remain available from the top
-controls and Settings. Statistics show a mastery ring, today's reviews, and due
-reviews on larger screens. Deck scope is on the left and available in Settings.
+I started this project while learning German. I could recognize a word on a card, flip it over, and still struggle to use it in a sentence. Recall Studio turns that gap into a study routine: recognize a word, recall it from English, then write it in context.
 
-A seven-step guided tour appears once per browser/device profile. Completing,
-skipping, or dismissing it stores a device-local flag, independent of accounts.
-Settings includes Replay tutorial. Clearing browser storage resets this flag.
-`node scripts/check-simplified.mjs` verifies the tour, replay, and responsive UI.
-`npm test` runs the scheduler and all Node suites. Historical deck and rank
-fixtures are tested separately and never bundled into the web app.
+![Direct sentence practice in the Communication category](docs/screenshots/sentence-study.png)
 
-React flashcards with oral and typed practice, Excel imports, spaced repetition,
-favorites, dark mode, and account-based cloud progress.
+## From a word to a sentence
 
-[Design process](docs/design-process.md): the mobile redesign, study flow, and
-typing feedback, with screenshots from the iterations.
+1. **Recognize.** In Normal mode, start with a German word. A short tap reveals an example; the next tap flips the card. Long-press or select text without grading it.
+2. **Recall.** Hard, Good or Easy moves a new word into reverse practice. Two successful English-first recalls unlock the linked typing task. Again resets the reverse streak.
+3. **Write.** Translate the whole example sentence. The highlighted word is the focus, not the only part to type. Without a translated example pair, the original word prompt is used. Switch directions with the arrows.
+4. **Compare and rate.** The checker aligns characters, ignores whitespace and preserves capitalization and umlauts. It compares with one reference, so a valid alternative translation may differ. The learner, not the text comparison, chooses the rating.
+
+Oral mode keeps flip cards available. Typed mode goes directly to writing. Separate sentence exercises normally unlock after Easy on their linked vocabulary. Selecting a sentence category explicitly starts targeted practice without unlocking those sentences in the mixed deck.
+
+## How scheduling works
+
+The [FSRS-inspired scheduler](src/utils/fsrsScheduler.js) estimates difficulty, stability and recall probability from ratings and elapsed time. It uses desired retention to set future intervals. This is a custom implementation, not the official FSRS library.
+
+The [session queue](src/utils/queueManager.js) combines due cards with eligible practice. Repetition within a session is distinct from the next scheduled date. Again, Hard, Good and Easy target positions 1, 3, 7 and 12 cards ahead when eligible. Queue length and recall gates can change those distances.
+
+The [recall rules](src/utils/recallProgress.js) require three counted typed successes. After the first, the next one can count after 10 other reviews or 5 minutes. After the second, the gap is 20 reviews or 15 minutes. Again resets the streak. A session targets 20 mastered items by default, adjustable in Settings.
+
+## Reading the graphs
+
+<img src="docs/screenshots/learning-activity.png" alt="Weekly learning activity with sample data" width="62%"> <img src="docs/screenshots/mobile-study.png" alt="Mobile study view" width="32%">
+
+Open the chart icon beside Settings. The [activity report](src/utils/learningStats.js) uses the current profile's saved review history across all decks. The screenshot uses sample data.
+
+- **Words mastered** counts the first recorded mastery of each linked vocabulary item. Relearning it or completing its separate sentence exercise does not add another word.
+- **Reviews** counts all ratings, including sentence work. The colored bar shows the distribution of self-ratings, not automatic accuracy.
+- **Pace** averages complete calendar weeks (starting Monday) or months in the displayed window, including inactive periods. Until a full period exists, the panel shows the current count. Dates use the device's local time.
+- **Deck progress** is a current snapshot, not a historical total. Goethe A2 has 286 vocabulary entries, 858 physical cards and 572 study items because the oral and typed word share one item. Empty Favorites starts at 0%.
+
+## Design and engineering
+
+I built the React and Vite interface around short study sessions. Early versions put scheduling details beside the card. Phone testing revealed overlapping examples and hard-to-reach controls, so the study screen now keeps the ratings close to the prompt and moves detailed graphs into a dialog. A first-visit tour is replayable from Settings.
+
+Excel imports map named columns rather than positions. Stable card IDs link word and sentence practice and let the app reconcile built-in content with saved reviews, favorites and deletions. Guest progress stays local. Signed-in sessions use Netlify Identity, Functions and Blobs, with revision checks to prevent stale writes. The service worker caches the app shell separately from account requests.
+
+[Interface iterations](docs/design-process.md) · [Learning model](docs/learning-model.md) · [Sentence feedback](docs/sentence-practice.md) · [Account architecture](docs/accounts.md)
 
 ## Run Locally
 
@@ -74,74 +94,11 @@ and cannot create accounts, send emails, consume links, or save progress.
 ## Verification
 
 ```powershell
-npm.cmd run test:scheduler
-npm.cmd run test:accounts
+npm.cmd test
 npm.cmd run build
 ```
 
 Browser regression scripts are in `scripts`. They accept a Playwright module path
 as their first argument and use `TEST_APP_URL` when the preview is not on port 5173.
 
-## Imported Netlify Changes
-
-The October 13 export uses Identity 2 and PWA cache version 5. These changes are
-integrated with the editable React source and the existing Blobs cloud-progress
-backend. The October 21 account fix gives each account URL its own deployable
-function; the imported shared-function aliases failed live route verification.
-
-The English/German direction icon is available beside the favorite star on both
-word and sentence cards, including typed cards. It changes the current prompt
-without grading the card. On typed cards it swaps the prompt and answer languages,
-clears any draft/correction, and focuses the new answer field. The choice is saved
-per card with guest or account progress; older cards default to German answers.
-PWA cache version 14 delivers the latest
-interface updates without deleting locally saved progress.
-
-Example sentences start collapsed. A quick tap on an oral card reveals its example;
-the next tap flips the card. Cards without an example flip immediately.
-Typed cards use the linked vocabulary's full English/German example pair, with
-the focus vocabulary colored green and underlined with a dashed line. Word type
-and duplicate examples are omitted. Standalone sentence cards retain their full
-translation pair; imports without both example sentences retain their original prompt.
-Typing corrections align text, flag localized differences and show the reference.
-They never choose or override a difficulty
-rating: the learner's Again/Hard/Good/Easy selection controls scheduling and recall
-progress, including the existing three spaced, self-rated typed recalls for mastery.
-
-The imported `20260816110203_create_user_progress` SQL migration is preserved
-unchanged. It describes the prior database setup; the current cloud-progress
-endpoint still uses the `flashcard-progress` Blobs store. Importing these files
-does not migrate or copy any production user data.
-
-See [account details](docs/accounts.md) and [learning model](docs/learning-model.md).
-See [sentence practice and correction research](docs/sentence-practice.md).
-
-## Archived Language Reactor Deck
-
-The historical test fixture **Language Reactor - 14 Nov 2026** contains:
-167 words with subtitle examples and 35 standalone phrases, grouped by video
-title or source. Word definitions become the English meanings; the export's
-`Subtitle` and `Translation` columns supply the German/English sentence pair.
-No missing articles or translations are invented. Phrase rows do not generate
-duplicate example cards. Source details remain in the card's info menu.
-
-New bundled cards merge into existing guest and account progress when the app
-loads, preserving reviews, favorites, imports, and deleted-card IDs. Refresh or
-reopen the installed app online to receive the release; no Excel import on the
-phone is required.
-
-`npm run test:bundled` checks the mapping, card links, stable IDs, and merging.
-The deterministic data import can be verified against the original file with
-`node scripts/import-language-reactor.mjs <export.xlsx> --check`.
-
-The two user-provided rank lists identify 98 existing words across eight bands
-from **Rank 101-200** through **Rank 2,001-2,500**. Those words and their linked
-practice cards use rank-based categories; the exact rank is visible on the card
-and in its library preview. Bands are sorted numerically. Unranked entries keep
-their source categories. Ranks are matched using the saved item's lemma (with
-reflexive forms supported), not guessed from a translation or substring.
-Rank metadata is applied after stable card IDs are generated, so no duplicate
-cards or review resets are needed. Original examples and translations are kept.
-`npm run test:ranks` checks every rank, range ordering, lemma matching, and
-progress preservation; `scripts/check-word-ranks.mjs` exercises the UI and an
-isolated signed-in account on desktop and phone viewports.
+Run `node scripts/check-simplified.mjs` with the app running and Playwright installed for responsive browser checks. The archived Language Reactor and German Practice decks are test fixtures, not active content. The historical SQL migration does not run against the current Blobs store.
